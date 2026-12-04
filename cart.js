@@ -12,6 +12,8 @@ let orders=load("Ga'deku_orders",[]);
 let cart=load("Ga'deku_cart",[]);
 let settings=load("Ga'deku_settings",{name:"Ga'deku",shipping:10000});
 
+const CURRENT_USER=sessionStorage.getItem("Ga'deku_user");
+
 async function loadProductsFromAPI() {
   try {
     const response = await fetch('https://dummyjson.com/products');
@@ -84,6 +86,7 @@ function renderCategories(){
  normalizeCategorySelection();
 
  const container=document.getElementById("categories");
+ if(!container) return;
  const categories=getCategories();
 
  container.replaceChildren();
@@ -125,7 +128,9 @@ function setCategory(cat){
 function renderProducts(){
   normalizeCategorySelection();
 
-  const q=document.getElementById("search").value
+  const searchEl=document.getElementById("search");
+  if(!searchEl) return;
+  const q=searchEl.value
   .trim().toLocaleLowerCase("id-ID");
 
   const filtered=products.filter(p=>{
@@ -143,6 +148,7 @@ function renderProducts(){
   });
 
   const container=document.getElementById("products");
+  if(!container) return;
   container.replaceChildren();
 
   if(!filtered.length){
@@ -252,6 +258,7 @@ function removeItem(id){
 }
 
 function renderCart(){
+  if(!document.getElementById("cartCount")) return;
   const count=cart.reduce((s,i)=>s+i.qty,0);
   const subtotal=cart.reduce((s,i)=>s+i.price*i.qty,0);
   const shipping=count>0?Number(settings.shipping):0;
@@ -389,369 +396,43 @@ function confirmCheckout(){
  "\nTotal: "+rupiah(order.total));
 }
 
-/* ADMIN LOGIN */
-
-function showAdminLogin(){
- document.getElementById("storeHeader").style.display="none";
- document.getElementById("store").style.display="none";
- document.getElementById("loginScreen").style.display="flex";
- document.getElementById("loginError").textContent="";
-}
-
-function login(){
- const user=document.getElementById("username").value;
- const pass=document.getElementById("password").value;
-
- if(user==="admin"&&pass==="admin123"){
-  sessionStorage.setItem("Ga'deku_admin","true");
-  document.getElementById("loginScreen").style.display="none";
-  document.getElementById("admin").style.display="block";
-  renderAdmin();
- }else{
-  document.getElementById("loginError").textContent="Username atau password salah!";
- }
-}
-
-function logout(){
- sessionStorage.removeItem("Ga'deku_admin");
- sessionStorage.removeItem("Ga'deku_user");
-  document.getElementById("admin").style.display="none";
-  document.getElementById("loginScreen").style.display="none";
-  document.getElementById("storeHeader").style.display="flex";
-  document.getElementById("store").style.display="block";
-  renderCategories();
-  renderProducts();
-  renderCart();
-  document.getElementById("cartCount").textContent=0;
- }
-
-function backToStore(){
-  document.getElementById("loginScreen").style.display="none";
-  document.getElementById("admin").style.display="none";
-  document.getElementById("storeHeader").style.display="flex";
-  document.getElementById("store").style.display="block";
-  renderCategories();
-  renderProducts();
-  renderCart();
- }
-
-/* ADMIN AUTH CHECK - redirect to homepage if not admin */
-function checkAdminAuth(){
-  if(sessionStorage.getItem("Ga'deku_admin")!=="true"){
-    window.location.href="index.html";
-    return false;
-  }
-  return true;
-}
-
-/* ADMIN NAVIGATION */
-
-function adminPage(page,btn){
-  if(!checkAdminAuth()) return;
-  document.querySelectorAll(".admin-section").forEach(s=>s.classList.remove("active"));
-  document.getElementById(page).classList.add("active");
-
-  document.querySelectorAll(".sidebar button").forEach(b=>b.classList.remove("active"));
-  btn.classList.add("active");
-
-  const titles={
-   dashboard:"Dashboard",
-   productsAdmin:"Manajemen Produk",
-   ordersAdmin:"Manajemen Pesanan",
-   settingsAdmin:"Pengaturan"
-  };
-
-  document.getElementById("adminTitle").textContent=titles[page];
-  renderAdmin();
- }
-
-/* ADMIN DASHBOARD */
-
-function renderAdmin(){
- document.getElementById("statProducts").textContent=products.length;
- document.getElementById("statOrders").textContent=orders.length;
-
- const revenue=orders.filter(o=>o.status!=="Dibatalkan")
-  .reduce((s,o)=>s+o.total,0);
-
- document.getElementById("statRevenue").textContent=rupiah(revenue);
- document.getElementById("statPending").textContent=
-  orders.filter(o=>o.status==="Menunggu").length;
-
- document.getElementById("recentOrders").innerHTML=
- orders.slice(0,5).map(o=>`
- <tr>
-  <td>${o.id}</td><td>${o.customer}</td>
-  <td>${rupiah(o.total)}</td>
-  <td><span class="badge ${statusClass(o.status)}">${o.status}</span></td>
- </tr>
- `).join("")||'<tr><td colspan="4">Belum ada pesanan.</td></tr>';
-
- renderAdminProducts();
- renderAdminOrders();
-
- document.getElementById("shopName").value=settings.name;
- document.getElementById("shippingSetting").value=settings.shipping;
-}
-
-/* PRODUCT CRUD */
-
-function renderAdminProducts(){
- document.getElementById("adminProducts").innerHTML=
- products.map(p=>`
- <tr>
-  <td><img src="${safeImage(p.img)}"> ${p.name}</td>
-  <td>${rupiah(p.price)}</td><td>${p.cat}</td><td>${p.stock}</td>
-  <td>
-   <div class="actions">
-    <button class="gray" onclick="editProduct(${p.id})">Edit</button>
-    <button class="danger" onclick="deleteProduct(${p.id})">Hapus</button>
-   </div>
-  </td>
- </tr>
- `).join("")||'<tr><td colspan="5">Belum ada produk.</td></tr>';
-}
-
-function openProductModal(){
-  document.getElementById("editId").value="";
-  document.getElementById("productModalTitle").textContent="Tambah Produk";
-
-  ["pName","pPrice","pStock","pCat","pImg"].forEach(id=>{
-   document.getElementById(id).value="";
-  });
-
-  document.getElementById("categorySuggestions").innerHTML=
-  getCategories().filter(c=>c!=="Semua")
-  .map(c=>`<option value="${escapeHTML(c)}"></option>`).join("");
-
-  document.getElementById("productModal").style.display="flex";
-}
-
-function closeProductModal(){
- document.getElementById("productModal").style.display="none";
-}
-
-function editProduct(id){
- const p=products.find(x=>x.id===id);
- if(!p)return;
-
- document.getElementById("editId").value=p.id;
- document.getElementById("productModalTitle").textContent="Edit Produk";
- document.getElementById("pName").value=p.name;
- document.getElementById("pPrice").value=p.price;
- document.getElementById("pStock").value=p.stock;
- document.getElementById("pCat").value=p.cat;
- document.getElementById("pImg").value=p.img;
-
-  document.getElementById("categorySuggestions").innerHTML=
-  getCategories().filter(c=>c!=="Semua")
-  .map(c=>`<option value="${escapeHTML(c)}"></option>`).join("");
-
-  document.getElementById("productModal").style.display="flex";
-}
-
-function escapeHTML(str){
- return String(str).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- })[c]);
-}
-
-function saveProduct(){
- const id=document.getElementById("editId").value;
- const name=document.getElementById("pName").value.trim();
- const price=Number(document.getElementById("pPrice").value);
- const stock=Number(document.getElementById("pStock").value);
- const cat=document.getElementById("pCat").value.trim();
- const img=document.getElementById("pImg").value.trim();
-
- if(!name||!cat||!img||!Number.isFinite(price)||price<=0||
- !Number.isInteger(stock)||stock<0){
-  return alert("Isi data produk dengan benar!");
- }
-
- if(!/^https?:\/\//i.test(img))
-  return alert("URL gambar harus menggunakan http:// atau https://");
-
- if(id){
-  const index=products.findIndex(p=>p.id===Number(id));
-  if(index<0)return;
-  products[index]={...products[index],name,price,stock,cat,img};
- }else{
-  products.push({id:Date.now(),name,price,stock,cat,img});
- }
-
- /*
-   IMPORTANT:
-   Rebuild category buttons after every product mutation.
-   If the active category no longer exists, switch to Semua.
- */
-
- normalizeCategorySelection();
- saveData();
- renderCategories();
- renderProducts();
- renderCart();
- renderAdmin();
-
- closeProductModal();
- alert("Produk berhasil disimpan!");
-}
-
-function deleteProduct(id){
- const p=products.find(x=>x.id===id);
- if(!p)return;
-
- if(!confirm("Hapus produk "+p.name+"?"))return;
-
- products=products.filter(x=>x.id!==id);
- cart=cart.filter(x=>x.id!==id);
-
- normalizeCategorySelection();
- saveData();
-
- renderCategories();
- renderProducts();
- renderCart();
- renderAdmin();
-}
-
-/* ORDER MANAGEMENT */
-
-function statusClass(status){
- if(status==="Selesai"||status==="Diproses")return "processed";
- if(status==="Dibatalkan")return "cancelled";
- return "pending";
-}
-
-function renderAdminOrders(){
- document.getElementById("adminOrders").innerHTML=
- orders.map(o=>`
- <tr>
-  <td>${o.id}<br><small>${o.date}</small></td>
-  <td>${o.customer}<br><small>${o.phone}</small></td>
-  <td>${o.items.map(i=>escapeHTML(i.name)+" x"+i.qty).join("<br>")}</td>
-  <td>${rupiah(o.total)}<br><small>${o.payment}</small></td>
-  <td><span class="badge ${statusClass(o.status)}">${o.status}</span></td>
-  <td>
-   <select onchange="updateOrderStatus('${o.id}',this.value)">
-    <option value="Menunggu" ${o.status==="Menunggu"?"selected":""}>Menunggu</option>
-    <option value="Diproses" ${o.status==="Diproses"?"selected":""}>Diproses</option>
-    <option value="Selesai" ${o.status==="Selesai"?"selected":""}>Selesai</option>
-    <option value="Dibatalkan" ${o.status==="Dibatalkan"?"selected":""}>Dibatalkan</option>
-   </select>
-  </td>
- </tr>
- `).join("")||'<tr><td colspan="6">Belum ada pesanan.</td></tr>';
-}
-
-function updateOrderStatus(id,status){
- const order=orders.find(o=>o.id===id);
- if(!order)return;
-
- const old=order.status;
-
- if(old==="Dibatalkan"&&status!=="Dibatalkan"){
-  for(const item of order.items){
-   const p=products.find(x=>x.id===item.id);
-   if(!p||p.stock<item.qty){
-    alert("Stok tidak mencukupi!");
-    renderAdmin();
-    return;
-   }
-  }
-
-  order.items.forEach(item=>{
-   products.find(x=>x.id===item.id).stock-=item.qty;
-  });
- }
-
- if(old!=="Dibatalkan"&&status==="Dibatalkan"){
-  if(!confirm("Batalkan pesanan dan kembalikan stok?")){
-   renderAdmin();
-   return;
-  }
-
-  order.items.forEach(item=>{
-   const p=products.find(x=>x.id===item.id);
-   if(p)p.stock+=item.qty;
-  });
- }
-
- order.status=status;
-
- saveData();
- renderAdmin();
- renderProducts();
- alert("Status pesanan berhasil diperbarui!");
-}
-
-/* SETTINGS */
-
-function saveSettings(){
- const name=document.getElementById("shopName").value.trim();
- const shipping=Number(document.getElementById("shippingSetting").value);
-
- if(!name||!Number.isFinite(shipping)||shipping<0)
-  return alert("Pengaturan tidak valid!");
-
- settings={name,shipping};
- saveData();
- renderCart();
-
- document.querySelector(".hero h1").textContent="Belanja Mudah di "+name+"!";
- document.querySelector("#storeHeader .logo").textContent=name+".";
-
- alert("Pengaturan berhasil disimpan!");
-}
-
-/* AUTH CHECK */
-
-const CURRENT_USER=sessionStorage.getItem("Ga'deku_user");
-
-if(!CURRENT_USER){
- document.getElementById("loginScreen").style.display="flex";
- document.getElementById("store").style.display="none";
- document.getElementById("storeHeader").style.display="none";
-}
-
-document.addEventListener('DOMContentLoaded',function(){
- const user=sessionStorage.getItem("Ga'deku_user");
- if(user==="true"){
-  document.getElementById("loginScreen").style.display="none";
-  document.getElementById("store").style.display="block";
-  document.getElementById("storeHeader").style.display="flex";
- }
-});
+/* ADMIN LOGIN - now handled by auth.js */
 
 /* INITIALIZATION */
 
 function init(){
  if(CURRENT_USER==="true"){
   normalizeCategorySelection();
+  const loginScreen=document.getElementById("loginScreen");
+  if(loginScreen) loginScreen.style.display="none";
   loadProductsFromAPI().then(function(resolve){
-     renderCategories();
-     renderProducts();
-     renderCart();
+     if(document.getElementById("categories")) renderCategories();
+     if(document.getElementById("products")) renderProducts();
+     if(document.getElementById("cartItems")) renderCart();
   }).catch(function(error){
      console.error('Error memuat produk:', error);
-     renderCategories();
-     renderProducts();
-     renderCart();
+     if(document.getElementById("categories")) renderCategories();
+     if(document.getElementById("products")) renderProducts();
+     if(document.getElementById("cartItems")) renderCart();
   });
 
-  document.querySelector(".hero h1").textContent=
-  "Belanja Lammoro di "+settings.name+"!"
+  if(document.querySelector('.hero')){
+     document.querySelector(".hero h1").textContent=
+     "Belanja Lammoro di "+settings.name+"!"
 
-  document.querySelector("#storeHeader .logo").textContent=
-  settings.name+"."
-
-   if(sessionStorage.getItem("Ga'deku_admin")==="true"){
-    document.getElementById("storeHeader").style.display="none";
-    document.getElementById("store").style.display="none";
-    document.getElementById("admin").style.display="block";
-    checkAdminAuth();
-    renderAdmin();
+     document.querySelector("#storeHeader .logo").textContent=
+     settings.name+"."
   }
+
+  if(sessionStorage.getItem("Ga'deku_admin")==="true" && document.getElementById("admin")){
+     const header=document.getElementById("storeHeader");
+     const store=document.getElementById("store");
+     if(header) header.style.display="none";
+     if(store) store.style.display="none";
+     document.getElementById("admin").style.display="block";
+     checkAdminAuth();
+     renderAdmin();
+   }
  }
 }
 
