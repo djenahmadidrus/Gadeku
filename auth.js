@@ -53,12 +53,12 @@ function handleLogin(event){
     document.getElementById('loginScreen').style.display='none';
     document.getElementById('admin').style.display='block';
     if(typeof renderAdmin==='function') renderAdmin();
-    window.location.href='cart.html';
-   }else if(phone==='08123456789'&&password==='pass123'){
-    sessionStorage.setItem("Ga'deku_user","true");
-    btn.textContent='Masuk';
-    btn.disabled=false;
-    window.location.href='cart.html';
+window.location.href='index.html';
+    }else if(phone==='08123456789'&&password==='pass123'){
+     sessionStorage.setItem("Ga'deku_user","true");
+     btn.textContent='Masuk';
+     btn.disabled=false;
+     window.location.href='index.html';
    }else{
     btn.textContent='Masuk';
     btn.disabled=false;
@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded',function(){
   const user=sessionStorage.getItem("Ga'deku_user");
   if(user==="true"){
    if(window.location.pathname.includes('login')||window.location.pathname.includes('signup')){
-    window.location.href='cart.html';
+    window.location.href='index.html';
    }
   }
 });

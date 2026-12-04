@@ -244,7 +244,7 @@ function getProductIdFromURL(){
 
 function loadProductDetail(){
   const id = getProductIdFromURL();
-  if(!id){ window.location.href = 'cart.html'; return; }
+  if(!id){ window.location.href = 'index.html'; return; }
 
   const saved = localStorage.getItem("Ga'deku_products");
   let products = saved ? JSON.parse(saved) : [];
@@ -252,7 +252,7 @@ function loadProductDetail(){
 
   const container = document.getElementById('productDetail');
   if(!product){
-   container.innerHTML = '<div class="no-products">Produk tidak ditemukan. <a href="cart.html" style="color:#ff6b35">Kembali ke toko</a></div>';
+    container.innerHTML = '<div class="no-products">Produk tidak ditemukan. <a href="index.html" style="color:#ff6b35">Kembali ke toko</a></div>';
    return;
   }
 
@@ -260,7 +260,7 @@ function loadProductDetail(){
   const safeImage = url => url || "https://placehold.co/400x300?text=Ga'deku";
 
   container.innerHTML = `
-   <a href="cart.html" class="back-link">← Kembali ke Toko</a>
+    <a href="index.html" class="back-link">← Kembali ke Toko</a>
    <div class="product-detail-layout">
     <div class="product-detail-gallery">
      <img id="mainImg" src="${safeImage(product.img)}" alt="${product.name}">

@@ -438,7 +438,7 @@ function backToStore(){
 /* ADMIN AUTH CHECK - redirect to homepage if not admin */
 function checkAdminAuth(){
   if(sessionStorage.getItem("Ga'deku_admin")!=="true"){
-    window.location.href="cart.html";
+    window.location.href="index.html";
     return false;
   }
   return true;

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ga'deku - Ecommerce</title>
+<link rel="stylesheet" href="auth.css">
+<link rel="stylesheet" href="cart.css">
+</head>
+<body>
+
+<header id="storeHeader">
+ <div class="logo">Ga'deku.</div>
+ <div class="header-actions">
+   <button class="btn dark" onclick="showAdminLogin()">⚙ Admin</button>
+   <button class="btn primary" onclick="openCart()">
+    🛒 Cart (<span id="cartCount">0</span>)
+   </button>
+  </div>
+</header>
+
+<!-- USER LOGIN -->
+<div class="login-screen" id="loginScreen">
+ <div class="login-box">
+    <h2>Ga'deku</h2>
+    <p>Masuk untuk melanjutkan belanja</p>
+
+    <div class="login-error" id="loginError"></div>
+
+   <form id="loginForm" onsubmit="handleLogin(event)">
+     <div class="form-group">
+       <label for="phone">Nomor Handphone</label>
+       <input type="tel" id="phone" placeholder="08xxxxxxxxxx" required autocomplete="tel" inputmode="numeric">
+     </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Masukkan password" required autocomplete="current-password">
+      </div>
+
+      <button type="submit" class="btn primary btn-block" id="loginBtn">Masuk</button>
+    </form>
+
+   <p class="auth-footer">
+     Belum punya akun? <a href="signup.html">Daftar sekarang</a>
+   </p>
+ </div>
+</div>
+
+<div id="store">
+ <section class="hero">
+   <h1>Belanja Lammoro di Ga'deku!</h1>
+   <p>Temukan produk favoritmu dengan harga terbaik.</p>
+ </section>
+
+ <main class="container">
+   <input class="search" id="search" placeholder="Cari produk..." oninput="renderProducts()">
+
+   <div class="categories" id="categories"></div>
+   <div class="products" id="products"></div>
+ </main>
+
+ <footer>© 2026 Ga'deku - Ecommerce</footer>
+</div>
+
+<!-- CART -->
+<div class="overlay" id="overlay" onclick="outsideClose(event)">
+ <div class="drawer">
+   <div class="drawer-head">
+    <h2>Keranjang Belanja 🛒</h2>
+    <button class="close" onclick="closeCart()">×</button>
+   </div>
+
+   <div id="cartItems"></div>
+
+   <div class="total" id="totalSection">
+    <div class="total-row">
+     <span>Subtotal</span><b id="subtotal">Rp0</b>
+    </div>
+    <div class="total-row">
+     <span>Ongkir</span><b id="shipping">Rp0</b>
+    </div>
+    <div class="total-row">
+     <strong>Total</strong><strong id="grandTotal">Rp0</strong>
+    </div>
+    <button class="checkout" onclick="checkout()">Checkout Sekarang</button>
+   </div>
+ </div>
+</div>
+
+<!-- ADMIN -->
+<div class="admin" id="admin">
+ <div class="admin-layout">
+
+   <aside class="sidebar">
+    <div class="logo">Ga'deku.</div>
+    <button class="active" onclick="adminPage('dashboard',this)">📊 Dashboard</button>
+    <button onclick="adminPage('productsAdmin',this)">📦 Produk</button>
+    <button onclick="adminPage('ordersAdmin',this)">🛍 Pesanan</button>
+    <button onclick="adminPage('settingsAdmin',this)">⚙ Pengaturan</button>
+    <button onclick="logout()">🚪 Logout</button>
+   </aside>
+
+   <main class="admin-main">
+
+    <div class="admin-top">
+     <div>
+      <h2 id="adminTitle">Dashboard</h2>
+      <p style="color:#888;font-size:13px;margin-top:5px">
+       Selamat datang di panel administrasi Ga'deku.
+      </p>
+     </div>
+     <button class="btn primary" onclick="backToStore()">Lihat Toko ↗</button>
+    </div>
+
+    <section class="admin-section active" id="dashboard">
+     <div class="stats">
+      <div class="stat-card"><p>📦 Total Produk</p><h2 id="statProducts">0</h2></div>
+      <div class="stat-card"><p>🛍 Total Pesanan</p><h2 id="statOrders">0</h2></div>
+      <div class="stat-card"><p>💰 Total Pendapatan</p><h2 id="statRevenue">Rp0</h2></div>
+      <div class="stat-card"><p>📋 Pesanan Menunggu</p><h2 id="statPending">0</h2></div>
+     </div>
+
+     <div class="panel">
+      <h3>Pesanan Terbaru</h3>
+      <div class="table-wrap">
+       <table>
+        <thead><tr><th>ID</th><th>Pelanggan</th><th>Total</th><th>Status</th></tr></thead>
+        <tbody id="recentOrders"></tbody>
+       </table>
+      </div>
+     </div>
+    </section>
+
+    <section class="admin-section" id="productsAdmin">
+     <div class="panel">
+      <div class="admin-top">
+       <h3>Daftar Produk</h3>
+       <button class="btn primary" onclick="openProductModal()">+ Tambah Produk</button>
+      </div>
+      <div class="table-wrap">
+       <table>
+        <thead><tr><th>Produk</th><th>Harga</th><th>Kategori</th><th>Stok</th><th>Aksi</th></tr></thead>
+        <tbody id="adminProducts"></tbody>
+       </table>
+      </div>
+     </div>
+    </section>
+
+    <section class="admin-section" id="ordersAdmin">
+     <div class="panel">
+      <h3>Manajemen Pesanan</h3>
+      <div class="table-wrap">
+       <table>
+        <thead><tr><th>ID</th><th>Pelanggan</th><th>Detail</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody id="adminOrders"></tbody>
+       </table>
+      </div>
+     </div>
+    </section>
+
+    <section class="admin-section" id="settingsAdmin">
+     <div class="panel">
+      <h3>Pengaturan Toko</h3>
+ <div class="field">
+       <label>Nama Toko</label>
+       <input id="shopName">
+     </div>
+     <div class="field">
+      <label>Ongkos Kirim (Rp)</label>
+      <input id="shippingSetting" type="number" min="0">
+     </div>
+      <button class="btn primary" onclick="saveSettings()">Simpan Pengaturan</button>
+     </div>
+
+     <div class="panel">
+      <h3>Informasi Admin</h3>
+      <p>Username: admin</p>
+      <p style="margin-top:8px">Password demo: admin123</p>
+      <p style="margin-top:12px;color:#c22;font-size:13px">
+       Login ini hanya simulasi frontend.
+      </p>
+     </div>
+    </section>
+
+   </main>
+  </div>
+ </div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal" id="productModal">
+ <div class="modal-box">
+   <div class="modal-head">
+    <h3 id="productModalTitle">Tambah Produk</h3>
+    <button class="close" onclick="closeProductModal()">×</button>
+   </div>
+
+   <input type="hidden" id="editId">
+
+   <div class="field"><label>Nama Produk</label><input id="pName"></div>
+
+   <div class="form-grid">
+    <div class="field"><label>Harga</label><input id="pPrice" type="number" min="0"></div>
+    <div class="field"><label>Stok</label><input id="pStock" type="number" min="0"></div>
+   </div>
+
+   <div class="field">
+    <label>Kategori</label>
+    <input id="pCat" list="categorySuggestions" placeholder="Masukkan kategori">
+    <datalist id="categorySuggestions"></datalist>
+   </div>
+
+   <div class="field"><label>URL Gambar</label><input id="pImg"></div>
+
+   <button class="btn primary" style="width:100%" onclick="saveProduct()">Simpan Produk</button>
+  </div>
+ </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div class="modal" id="checkoutModal">
+ <div class="modal-box">
+   <div class="modal-head">
+    <h3>Data Checkout</h3>
+    <button class="close" onclick="closeCheckoutModal()">×</button>
+   </div>
+
+   <div class="field"><label>Nama Lengkap</label><input id="customerName"></div>
+   <div class="field"><label>Nomor WhatsApp</label><input id="customerPhone"></div>
+   <div class="field"><label>Alamat Pengiriman</label><input id="customerAddress"></div>
+
+   <div class="field">
+    <label>Metode Pembayaran</label>
+    <select id="paymentMethod">
+     <option value="COD">COD (Bayar di Tempat)</option>
+     <option value="Transfer">Transfer Bank (Simulasi)</option>
+    </select>
+   </div>
+
+   <button class="btn primary" style="width:100%" onclick="confirmCheckout()">Buat Pesanan</button>
+  </div>
+ </div>
+
+<script src="auth.js"></script>
+<script src="cart.js"></script>
+</body>
+</html>
