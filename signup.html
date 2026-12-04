@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daftar - Ga'deku</title>
+<link rel="stylesheet" href="auth.css">
+</head>
+<body>
+
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="logo">Ga'deku.</div>
+      <h1>Buat Akun Baru</h1>
+      <p>Bergabung dan nikmati belanja mudah</p>
+    </div>
+
+    <div class="auth-error" id="authError"></div>
+
+    <form id="signupForm" onsubmit="handleSignup(event)">
+      <div class="form-group">
+        <label for="name">Nama</label>
+        <input type="text" id="name" placeholder="Nama lengkap" required autocomplete="name">
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Nomor Handphone</label>
+        <input type="tel" id="phone" placeholder="08xxxxxxxxxx" required autocomplete="tel" inputmode="numeric">
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Minimal 6 karakter" required autocomplete="new-password" minlength="6" oninput="checkPasswordStrength(this.value)">
+        <div class="password-strength" id="passwordStrength"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="confirmPassword">Konfirmasi Password</label>
+        <input type="password" id="confirmPassword" placeholder="Ulangi password" required autocomplete="new-password">
+      </div>
+
+      <button type="submit" class="btn primary btn-block" id="signupBtn">Daftar</button>
+    </form>
+
+    <p class="auth-footer">
+      Sudah punya akun? <a href="login.html">Masuk di sini</a>
+    </p>
+  </div>
+</div>
+
+<script src="auth.js"></script>
+</body>
+</html>
